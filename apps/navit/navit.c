@@ -24,9 +24,9 @@
  * letters, in \My Flash Disk\Navit\data\country.txt (before any GPS: the country of the VW menu's
  * language); navitsnd.dll gives it to Navit as the default country of the town search.
  *
- * Voice: Navit's eSpeak speaks the VW menu's language (" language=ita-ITA" on the launcher's
- * command line); the launcher writes it into the <speech> line of Navit's navit.xml. Navit's menus
- * stay English: this Navit build ignores the language settings for them (docs/apps/navit.md).
+ * Voice: always English (navit.xml.diff). This Navit build ignores every language setting for its
+ * own texts, so menus and spoken directions are English; another eSpeak voice would read English
+ * sentences with foreign pronunciation (docs/apps/navit.md).
  */
 #include <winsock2.h>
 #include <windows.h>
@@ -182,15 +182,6 @@ static const char iso3_iso2[] =
     "TKLTKTLSTLTKMTMTUNTNTONTOTURTRTTOTTTUVTVTWNTWTZATZUKRUAUGAUGUMIUMUSAUSURYUYUZBUZVATVAVCTVCVENVEVGBVG"
     "VIRVIVNMVNVUTVUWLFWFWSMWSXXKXKYEMYEMYTYTZAFZAZMBZMZWEZW";
 
-/* The VW menu's language codes (its language_files) and the names of eSpeak's voices */
-static const char *const languages[][2] = {
-    { "bul", "bg" }, { "cze", "cs" }, { "dan", "da" }, { "dut", "nl" }, { "eng", "en" },
-    { "fin", "fi" }, { "fre", "fr" }, { "ger", "de" }, { "gre", "el" }, { "hun", "hu" },
-    { "ita", "it" }, { "lav", "lv" }, { "lit", "lt" }, { "nob", "no" }, { "pol", "pl" },
-    { "por", "pt" }, { "rum", "ro" }, { "rus", "ru" }, { "scr", "hr" }, { "slo", "sk" },
-    { "spa", "es" }, { "swe", "sv" }, { "tur", "tr" },
-};
-
 /* alpha-2 of an alpha-3 country code, or NULL */
 static const char *iso2(const char *iso3)
 {
@@ -243,48 +234,6 @@ static void country_seen(const char *iso3)
 
     if (two)
         save_country(two);
-}
-
-/* language="xx" in the <speech> line of navit.xml, for the VW menu's language. Navit has to read
- * it at start, so this runs before Navit does. The file is rewritten only when the line changes. */
-static void set_voice_language(void)
-{
-    static char text[65536], out[65536 + 64];
-    const char *voice = NULL, *tag, *end, *old;
-    HANDLE file;
-    DWORD size = 0;
-    int i, n;
-
-    for (i = 0; i < (int)(sizeof languages / sizeof *languages); i++)
-        if (!strncmp(vw_language, languages[i][0], 3))
-            voice = languages[i][1];
-    if (!voice)
-        return;                             /* not started from the menu, or no such voice */
-    file = CreateFileW(NAVIT_XML, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
-    if (file == INVALID_HANDLE_VALUE)
-        return;
-    ReadFile(file, text, sizeof text - 1, &size, NULL);
-    CloseHandle(file);
-    text[size] = 0;
-    if (size == sizeof text - 1 || !(tag = strstr(text, "<speech type=\"espeak\"")) || !(end = strchr(tag, '>')))
-        return;
-    old = strstr(tag, " language=\"");
-    if (old && old < end) {                 /* replace the value */
-        const char *value_end = strchr(old + 11, '"');
-        if (!value_end || value_end > end || ((size_t)(value_end - old - 11) == strlen(voice)
-                                              && !strncmp(old + 11, voice, strlen(voice))))
-            return;                         /* malformed, or already right */
-        n = sprintf(out, "%.*s language=\"%s\"%s", (int)(old - text), text, voice, value_end + 1);
-    } else {                                /* add it after the type */
-        const char *after = tag + strlen("<speech type=\"espeak\"");
-        n = sprintf(out, "%.*s language=\"%s\"%s", (int)(after - text), text, voice, after);
-    }
-    file = CreateFileW(NAVIT_XML, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
-    if (file != INVALID_HANDLE_VALUE) {
-        write_text(file, out);
-        CloseHandle(file);
-    }
-    (void)n;
 }
 
 /* ---- map files ---------------------------------------------------------------------- */
@@ -691,7 +640,6 @@ static void tap(HWND window, int x, int y)
             message = L"Cannot write " MAPS_XML;
             break;
         }
-        set_voice_language();
         if (GetFileAttributesW(NAVIT_EXE) == 0xFFFFFFFF) {
             message = L"Navit is missing: " NAVIT_EXE;
             break;

@@ -31,8 +31,8 @@ In the emulator Navit's window appears a few seconds after **Start Navit**, the 
 - **Setting a destination.** *Actions → Town*. The country is already chosen: the one the car is in (its flag is left of the text field; tap it to pick another) ✅ emulator. Type the town, pick it, choose *Streets*, type part of the street name (any word of it, e.g. "castro" finds "Via Castro Pretorio"), pick it, and tap *Set as destination*. Navit computes the route and starts guiding: next turn top left, distance and arrival time top right; *Route → Description* lists every turn ✅ emulator (a 5.5 km route across Rome). House numbers need a map built with `FILTER=addresses` (*Streets* → street → *House numbers*) and work only where OpenStreetMap has them; many Italian streets have none.
 - **A street is not under its town?** Search the neighbourhood or village name instead. maptool (which builds the maps) files every street under the nearest `place` (city, town, village, suburb …); for Italy it does not use the comune's boundary as a town's area (its country table, `"3s5c78"` in `maptool/osm.c`, skips admin level 8). So in a large comune, streets far from the centre are filed under the local place: "Via Castronovo di Sicilia", 15 km east of the centre of Rome, is under "Prato Fiorito" (a village 0.3 km away), not under "Roma" 🟡 (from maptool's source and the OSM data; changing it means rebuilding maptool).
 - **Typing is slow on a big map.** Navit searches again after every letter; with all of Italy loaded each search takes a while in the emulator, and further taps wait their turn (this looked like a hang once). Type a few letters, then wait for the list.
-- **Spoken directions.** Navit speaks each turn with its built-in eSpeak voice, in the VW menu's language (the launcher sets it each time it starts Navit; Slovenian has no eSpeak voice and stays as it was). The loudspeaker icon on the right switches the voice off and on.
-- **Menus in English.** Navit's own menus are always English: this Navit build ignores every language setting for them (it reports the Windows locale as "C"), so `fetch.sh` leaves the translations out. The unit's own navigation speaks independently: if both guide at the same time, both voices are heard.
+- **Spoken directions.** Navit speaks each turn with its built-in eSpeak voice, in English: the sentences come from Navit's own texts, which this build cannot translate (next point). An Italian voice reading them sounds wrong (English words, Italian pronunciation) ✅ unit, so `navit.xml` sets `language="en"`. The loudspeaker icon on the right switches the voice off and on.
+- **Menus and directions in English.** Navit's own menus and spoken directions are always English: this Navit build ignores every language setting for them (it reports the Windows locale as "C"), so `fetch.sh` leaves the translations out. The unit's own navigation speaks independently: if both guide at the same time, both voices are heard.
 - **Day and night.** Navit switches between light and dark map colours by itself, from the sun's position. If the map ever shows nothing but the route, *Settings → Display → Layout* is set to "Route" (a style that draws only the route line): choose "Car".
 
 ## Maps
@@ -158,16 +158,14 @@ Navit's eSpeak keeps one sound stream (`waveOut`) open and writes to it only whi
 
 Priority 2, not the 4 of the unit's navigation: the receivers keep one entry per priority, so sharing 4 would let one navigation's release end the other's announcement. With 2, Navit wins over music (5) and loses to a phone call (1). ✅ emulator: the messages arrive in this form (captured with `apps/appcom` on port 27019), about one pair per spoken turn. The simulated radio does not answer the radio's own protocol (BAP), so in the emulator the menu never gets as far as asking the radio for the channel; that part is ❓ until tried in a car.
 
-### Country and voice language
+### Country
 
 Navit asks for the country before a town search unless it has a default one, and the build `fetch.sh` downloads has no working way to set it: its `country_default()` only returns a cached value that nothing fills (the code that would read `LANG` is not in this build), and the country of the street under the car is not in the maps. The pieces that supply it:
 
 - **Launcher**: listens on its AppCom port (group `SpeedInfoGps` in `NgAppInfo.xml`) for the unit's navigation's message 11011, which carries the country of the current GPS position about once a second ([appcom.md](appcom.md) §9.8), and keeps it, as two letters, in `\My Flash Disk\Navit\data\country.txt` (also while Navit runs). Before the first GPS position ever, it writes the country of the VW menu's language (`eng-GBR` → `GB`).
 - **`navitsnd.dll`**, loaded inside Navit: checks that `country_default()` is exactly where expected in this `navit.exe` (address and code; the download is pinned by SHA-256), then fills its cache with that country and re-reads the file every 30 s, so a border crossing is followed. With any other `navit.exe` it does nothing.
 
-The voice language comes from the VW menu: the menu starts the launcher with ` language=ita-ITA`, and the launcher writes `language="it"` into the `<speech>` line of `navit.xml` before it starts Navit.
-
-✅ emulator: country file `GB` without GPS, `IT` after one message 11011 with "ITA"; town search opens with Italy chosen and finds Roma; `<speech … language="en">` with the menu in English.
+✅ emulator: country file `GB` without GPS, `IT` after one message 11011 with "ITA"; town search opens with Italy chosen and finds Roma. ✅ unit: Italy chosen in the town search.
 
 The launcher's window-watching and this DLL use the same AppCom port, 27114 (`<Port>` in `NgAppInfo.xml`): the launcher listens on it, the DLL only writes it into its messages as the sender.
 

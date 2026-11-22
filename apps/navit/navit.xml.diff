@@ -69,8 +69,8 @@ navit.xml is part of Navit (GPL-2.0).
  		The default is text output to the shell
  		-->
 -		<speech type="cmdline" data="PowerShell -Command &quot;Add-Type &#x2013;AssemblyName System.Speech; (New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak(%s);&quot;"/>
-+		<!-- 4NSF: Navit's built-in eSpeak, language from LANG like the menus; full path: NAVIT_SHAREDIR does not work here -->
-+		<speech type="espeak" path="\My Flash Disk\Navit\espeak-data" cps="15"/>
++		<!-- 4NSF: Navit's built-in eSpeak, English like its texts (this build cannot translate them); full path: NAVIT_SHAREDIR does not work here -->
++		<speech type="espeak" language="en" path="\My Flash Disk\Navit\espeak-data" cps="15"/>
  		<!--
  		Instead of using a speech synthesizer, navit can also play pre-recorded samples for each word.
  		See https://navit.readthedocs.io/en/latest/user/configuration/advanced/options.html#prerecorded-samples for details.
