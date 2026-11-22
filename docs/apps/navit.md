@@ -98,7 +98,7 @@ Application10 = \My Flash Disk\Apps\navit\navit.exe
 
 - **Tried** ✅ unit (2026-11-20, one drive, a city map of Rome from the SD card): see Status at the top. The two `[NoResetAfterException]` lines were in place, but Navit never crashed, so they were not put to the test.
 - **Memory**: Navit reads its map files as it needs them instead of loading them. ✅ emulator (256 MB machine, 115 MB of it for programs; menu, phone and car link running): free RAM 94 MB before Navit, 81 MB with Navit and the whole of Italy (486 MB map), unchanged after two minutes; 93 MB again after Quit. On the unit the stock navigation runs as well and takes its share ❓; city map ✅ unit. Measure with `.venv/bin/python emulator/deploy.py mem` before and after starting Navit.
-- **Speed**: fine with a city map and `FILTER=roads` ✅ unit. All of Italy: window after about 3 s, map drawn, ✅ emulator; on the unit ❓.
+- **Speed**: fine with a city map and `FILTER=roads` ✅ unit. All of Italy (510 MB, SD card): window after about 3 s, map drawn, ✅ emulator; on the unit as fast as the city map ✅ unit (start and drawing; routing and a long drive not yet timed).
 - **Speech on the car's speakers** ❓: whether the radio switches to the unit in time for the first word (`CLAIM_LEAD` in `navitsnd.c`, 300 ms) and lowers its own programme.
 - **What Navit does not do here**: traffic messages, car data.
 
